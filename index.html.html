@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Work 2 Prep — Python Collections</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            slatebg: '#0f172a',
+            slatecard: '#1e293b',
+            slateborder: '#334155',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Paper-mode code editor with 4-space vertical indent guides */
+    .paper-editor {
+      font-family: 'JetBrains Mono', monospace;
+      tab-size: 4;
+      background-color: #0b1120;
+      background-image: repeating-linear-gradient(
+        to right,
+        transparent 0,
+        transparent calc(4ch - 1px),
+        rgba(71, 85, 105, 0.25) calc(4ch - 1px),
+        rgba(71, 85, 105, 0.25) 4ch
+      );
+      background-position: 1rem 0;
+      line-height: 1.6;
+    }
+
+    /* Python syntax highlight tokens */
+    .py-kw { color: #c084fc; font-weight: 500; }
+    .py-fn { color: #38bdf8; }
+    .py-str { color: #34d399; }
+    .py-num { color: #fbbf24; }
+    .py-com { color: #64748b; font-style: italic; }
+    .py-op { color: #94a3b8; }
+
+    /* Smooth tab fade */
+    .tab-panel { animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 via-violet-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-sky-500/20 font-mono font-bold text-white text-lg">
+              Py
+            </div>
+            <div>
+              <h1 class="text-base sm:text-lg font-bold text-white leading-tight tracking-tight">
+                Control Work 2 <span class="text-sky-400 font-normal">Prep</span>
+              </h1>
+              <p class="text-xs text-slate-400">Strings · Lists · Tuples · Sets · Dictionaries</p>
+            </div>
+          </div>
+          <!-- Mobile Progress Badge -->
+          <div class="md:hidden flex items-center gap-2 bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg">
+            <span class="text-xs text-slate-400">Готовность:</span>
+            <span id="header-progress-text-mobile" class="text-xs font-bold text-emerald-400">0%</span>
+          </div>
+        </div>
+
+        <!-- Overall Readiness Progress Bar (Desktop) -->
+        <div class="hidden md:flex items-center gap-3 bg-slate-800/70 border border-slate-700/80 px-4 py-2 rounded-xl min-w-[260px]">
+          <div class="flex-1">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">Общая готовность</span>
+              <span id="header-progress-text" class="font-bold text-emerald-400">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+              <div id="header-progress-bar" class="h-full bg-gradient-to-r from-sky-500 via-violet-500 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <button onclick="resetAllProgress()" title="Сбросить прогресс" class="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-700/50 rounded-lg transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Main Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto pb-2 -mx-1 px-1 no-scrollbar" id="main-nav">
+        <button data-tab="overview" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+          <span>📋</span> План и готовность
+        </button>
+        <button data-tab="trace" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+          <span>🔍</span> Part A: Трассировка
+        </button>
+        <button data-tab="coding" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+          <span>💻</span> Part B + Bonus: Задачи
+        </button>
+        <button data-tab="mock" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+          <span>⏱️</span> Пробная контрольная
+        </button>
+        <button data-tab="cheatsheet" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+          <span>📚</span> Шпаргалка и ловушки
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: OVERVIEW ==================== -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <!-- Hero / Quick Actions -->
+      <div class="bg-gradient-to-br from-slate-800 via-slate-800/95 to-slate-900 border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-semibold">
+              <span>90 минут</span>
+              <span>•</span>
+              <span>Задания на английском</span>
+              <span>•</span>
+              <span>Код на бумаге</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Подготовка к Control Work 2: Python Collections
+            </h2>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+              Тренируй трассировку кода (Part A), пиши решения задач на английском в режиме «на бумаге» (Part B + Bonus) и пройди полноценную 90-минутную симуляцию контрольной работы.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="switchTab('trace')" class="px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition-all shadow-lg shadow-sky-500/20 flex items-center gap-2">
+              <span>Начать тренировку</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </button>
+            <button onclick="switchTab('mock')" class="px-5 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm transition-all border border-slate-600">
+              Открыть пробный тест
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exam Blueprint (90 minutes breakdown) -->
+      <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <span>🗺️</span> Структура контрольной и бюджет времени (90 мин)
+          </h3>
+          <span class="text-xs font-mono text-slate-400 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700">Total: 90 min</span>
+        </div>
+
+        <!-- Visual Timeline Bar -->
+        <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-900 mb-5 border border-slate-700">
+          <div class="bg-sky-500 h-full" style="width: 16.66%" title="Part A: 15 min"></div>
+          <div class="bg-cyan-400 h-full" style="width: 16.66%" title="Part B Task 1: 15 min"></div>
+          <div class="bg-emerald-500 h-full" style="width: 22.22%" title="Part B Task 2: 20 min"></div>
+          <div class="bg-amber-500 h-full" style="width: 27.78%" title="Part B Task 3: 25 min"></div>
+          <div class="bg-violet-500 h-full" style="width: 16.68%" title="Check & Bonus: 15 min"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Part A</span>
+                <span class="text-xs font-mono text-slate-400">15 мин</span>
+              </div>
+              <h4 class="font-semibold text-white text-sm mb-1">6 сниппетов (Q1–Q6)</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">Трассировка вывода: срезы строк, методы, мутация списков, comprehensions, кортежи/множества, словари.</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Part B · Task 1</span>
+                <span class="text-xs font-mono text-slate-400">15 мин</span>
+              </div>
+              <h4 class="font-semibold text-white text-sm mb-1">Обработка текста</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">Паттерн <code class="text-cyan-300">split → clean → join → search</code>. Поиск выполняется по итоговой строке.</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Part B · Task 2</span>
+                <span class="text-xs font-mono text-slate-400">20 мин</span>
+              </div>
+              <h4 class="font-semibold text-white text-sm mb-1">Коллекции и множества</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">Паттерн <code class="text-emerald-300">compare → filter → sort</code>. Операции <code class="text-slate-200">| &amp; - ^</code>, comprehensions.</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Part B · Task 3</span>
+                <span class="text-xs font-mono text-slate-400">25 мин</span>
+              </div>
+              <h4 class="font-semibold text-white text-sm mb-1">Словари и вложенность</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">Паттерн <code class="text-amber-300">group → accumulate → report</code>. <code class="text-slate-200">get()</code>, <code class="text-slate-200">items()</code>, вложенные словари.</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-violet-400">Check &amp; Bonus</span>
+                <span class="text-xs font-mono text-slate-400">15 мин</span>
+              </div>
+              <h4 class="font-semibold text-white text-sm mb-1">Проверка и Бонус</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">Кортежи в множествах, проверка крайних случаев (пустой ввод, 0) и отступов.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic Mastery Cards + Paper Checklist -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Mastery Cards (2 cols) -->
+        <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4" id="mastery-cards-container">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Paper Code Checklist (1 col) -->
+        <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-white mb-3 flex items-center gap-2">
+              <span>✍️</span> Чеклист написания кода на бумаге
+            </h3>
+            <ul class="space-y-2.5 text-sm text-slate-300">
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-400 mt-0.5">✓</span>
+                <span><strong class="text-white">Отступы:</strong> ровно 4 пробела или заметная вертикальная линия для вложенных блоков.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-400 mt-0.5">✓</span>
+                <span><strong class="text-white">Трассировка:</strong> прогони код на примере из условия и на пустом вводе (<code class="text-amber-300">n = 0</code> / <code class="text-amber-300">""</code>).</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-400 mt-0.5">✓</span>
+                <span><strong class="text-white">Вывод print():</strong> пиши кавычки и скобки только там, где их реально выводит Python (списки, кортежи, словари).</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-400 mt-0.5">✓</span>
+                <span><strong class="text-white">Типы ключей:</strong> ключ словаря — не позиция (<code class="text-rose-300">1 != '1'</code>); у <code class="text-violet-300">set</code> нет индексации.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-400 mt-0.5">✓</span>
+                <span><strong class="text-white">Неизменяемость:</strong> методы строк возвращают новую строку; <code class="text-rose-300">list.sort()</code> и <code class="text-rose-300">set.add()</code> возвращают <code class="text-rose-300">None</code>.</span>
+              </li>
+            </ul>
+          </div>
+          <div class="mt-4 pt-4 border-t border-slate-700/70">
+            <button onclick="switchTab('cheatsheet')" class="w-full py-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-sky-300 text-xs font-semibold transition-colors">
+              Открыть полную шпаргалку и Bug Clinic →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PART A TRACING ==================== -->
+    <section id="tab-trace" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5">
+        <div>
+          <h2 class="text-xl font-bold text-white">Part A: Тренажёр трассировки вывода</h2>
+          <p class="text-sm text-slate-400 mt-0.5">Прочитай код, протрассируй на бумаге и введи точный вывод <code class="text-sky-300">print()</code>. Всего 24 задания (Q1–Q6).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="startMiniTraceTest()" id="btn-mini-trace" class="px-4 py-2.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-semibold text-sm transition-all shadow-lg shadow-violet-500/20 flex items-center gap-2">
+            <span>⚡</span> Мини-тест Part A (6 вопросов, 15 мин)
+          </button>
+        </div>
+      </div>
+
+      <!-- Mini-test Banner (Hidden by default) -->
+      <div id="mini-trace-banner" class="hidden bg-violet-950/50 border border-violet-500/40 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">⏱️</span>
+          <div>
+            <div class="text-sm font-bold text-violet-200">Режим мини-теста Part A (по 1 вопросу из Q1–Q6)</div>
+            <div class="text-xs text-violet-300/80">Оставшееся время: <span id="mini-trace-timer" class="font-mono font-bold text-white text-sm">15:00</span></div>
+          </div>
+        </div>
+        <button onclick="exitMiniTraceTest()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-600">
+          Показать все 24 вопроса
+        </button>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="flex flex-wrap gap-2" id="trace-filters">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Trace Questions Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5" id="trace-questions-container">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PART B + BONUS CODING ==================== -->
+    <section id="tab-coding" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5">
+        <div>
+          <h2 class="text-xl font-bold text-white">Part B + Bonus: Практика задач на английском</h2>
+          <p class="text-sm text-slate-400 mt-0.5">12 экзаменационных задач с редактором «на бумаге» (Tab = 4 пробела, без автодополнения), пошаговыми подсказками и эталонными решениями.</p>
+        </div>
+        <div class="text-xs font-mono text-slate-300 bg-slate-900 px-3 py-2 rounded-xl border border-slate-700">
+          Уверенно решено: <span id="coding-solved-count" class="text-emerald-400 font-bold">0</span> / 12
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="flex flex-wrap gap-2" id="coding-filters">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Coding Tasks List -->
+      <div class="space-y-6" id="coding-tasks-container">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MOCK EXAM SIMULATOR ==================== -->
+    <section id="tab-mock" class="tab-panel hidden space-y-6">
+      <!-- Exam Control Bar -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sticky top-[116px] z-30 shadow-xl backdrop-blur-md">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-center min-w-[110px]">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Таймер</div>
+              <div id="mock-timer-display" class="text-2xl font-mono font-bold text-sky-400">90:00</div>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-white">Пробная контрольная (Control Work 2)</h2>
+              <p class="text-xs text-slate-400">6 вопросов Part A + Task 1 + Task 2 + Task 3 + Bonus</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="toggleMockTimer()" id="btn-mock-start" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors">
+              ▶ Старт
+            </button>
+            <button onclick="resetMockTimer()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium text-sm transition-colors">
+              ↺ Сброс
+            </button>
+            <button onclick="generateMockVariant()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sky-300 font-medium text-sm transition-colors border border-slate-600">
+              🎲 Новый вариант
+            </button>
+            <button onclick="gradeMockExam()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition-colors shadow-lg shadow-sky-500/20">
+              ✓ Завершить и проверить
+            </button>
+          </div>
+        </div>
+
+        <!-- Time Budget Progress Markers -->
+        <div class="mt-4">
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1 font-mono">
+            <span>0м: Part A (15м)</span>
+            <span class="hidden sm:inline">15м: Task 1 (15м)</span>
+            <span class="hidden sm:inline">30м: Task 2 (20м)</span>
+            <span class="hidden sm:inline">50м: Task 3 (25м)</span>
+            <span>75м: Bonus (15м)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden relative border border-slate-700">
+            <div id="mock-time-bar" class="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-violet-500 transition-all duration-1000" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mock Results Summary (Hidden until graded) -->
+      <div id="mock-results-panel" class="hidden bg-slate-800 border-2 border-sky-500/50 rounded-2xl p-6 space-y-4">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Mock Exam Content -->
+      <div id="mock-exam-container" class="space-y-8">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: CHEAT SHEET, BUG CLINIC, GLOSSARY ==================== -->
+    <section id="tab-cheatsheet" class="tab-panel hidden space-y-6">
+      <!-- Sub-tabs -->
+      <div class="flex flex-wrap gap-2 bg-slate-800/70 border border-slate-700/80 p-2 rounded-2xl">
+        <button onclick="switchSubTab('structures')" data-subtab="structures" class="subtab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          📐 Шпаргалка по структурам
+        </button>
+        <button onclick="switchSubTab('bugs')" data-subtab="bugs" class="subtab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          🐞 Bug Clinic (12 ловушек)
+        </button>
+        <button onclick="switchSubTab('glossary')" data-subtab="glossary" class="subtab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          📖 EN → RU Словарь контрольной
+        </button>
+      </div>
+
+      <!-- Sub-tab 1: Structures Cheat Sheet -->
+      <div id="subtab-structures" class="space-y-6">
+        <!-- Comparison Table -->
+        <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 overflow-x-auto">
+          <h3 class="text-lg font-bold text-white mb-4">Сравнение коллекций Python</h3>
+          <table class="w-full text-left border-collapse text-sm min-w-[640px]">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase tracking-wider">
+                <th class="py-3 px-3">Свойство</th>
+                <th class="py-3 px-3 text-emerald-400">list</th>
+                <th class="py-3 px-3 text-violet-400">tuple</th>
+                <th class="py-3 px-3 text-fuchsia-400">set</th>
+                <th class="py-3 px-3 text-amber-400">dict</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-700/60 text-slate-200">
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-slate-300">Порядок / позиции</td>
+                <td class="py-2.5 px-3">Да (индексы 0..n-1)</td>
+                <td class="py-2.5 px-3">Да (индексы 0..n-1)</td>
+                <td class="py-2.5 px-3 text-rose-300">Нет позиций</td>
+                <td class="py-2.5 px-3">Порядок вставки ключей</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-slate-300">Повторы</td>
+                <td class="py-2.5 px-3">Разрешены</td>
+                <td class="py-2.5 px-3">Разрешены</td>
+                <td class="py-2.5 px-3 text-fuchsia-300">Только уникальные</td>
+                <td class="py-2.5 px-3">Ключи уникальны; значения — любые</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-slate-300">Индексация / срезы</td>
+                <td class="py-2.5 px-3">Да / Да</td>
+                <td class="py-2.5 px-3">Да / Да</td>
+                <td class="py-2.5 px-3 text-rose-300">Нет / Нет</td>
+                <td class="py-2.5 px-3">По ключу <code class="text-amber-300">d[k]</code> / Нет</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-slate-300">Изменяемость</td>
+                <td class="py-2.5 px-3 text-emerald-300">Да (mutable)</td>
+                <td class="py-2.5 px-3 text-rose-300">Нет (immutable)</td>
+                <td class="py-2.5 px-3 text-emerald-300">Да (add/remove)</td>
+                <td class="py-2.5 px-3 text-emerald-300">Да (mutable)</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-slate-300">Пустая форма</td>
+                <td class="py-2.5 px-3 font-mono text-emerald-300">[]</td>
+                <td class="py-2.5 px-3 font-mono text-violet-300">()</td>
+                <td class="py-2.5 px-3 font-mono text-fuchsia-300">set() <span class="text-xs text-rose-400">(НЕ {}!)</span></td>
+                <td class="py-2.5 px-3 font-mono text-amber-300">{}</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-slate-300">Типы элементов</td>
+                <td class="py-2.5 px-3">Любые объекты</td>
+                <td class="py-2.5 px-3">Любые объекты</td>
+                <td class="py-2.5 px-3">Только hashable (int, str, tuple)</td>
+                <td class="py-2.5 px-3">Ключи: hashable; значения: любые</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 4 Compact Syntax Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Strings Card -->
+          <div class="bg-slate-800/70 border border-sky-500/30 rounded-2xl p-5 space-y-3">
+            <h4 class="font-bold text-sky-400 flex items-center gap-2"><span>🔤</span> Strings (Неизменяемы!)</h4>
+            <div class="text-xs text-slate-300 space-y-1.5 font-mono bg-slate-900/90 p-3.5 rounded-xl border border-slate-700/70">
+              <div><span class="text-sky-300">s[start:stop:step]</span> <span class="text-slate-500"># stop не включён; s[::-1] реверс</span></div>
+              <div><span class="text-sky-300">s.strip()</span> <span class="text-slate-500"># убрать пробелы по краям</span></div>
+              <div><span class="text-sky-300">s.lower() / s.upper()</span> <span class="text-slate-500"># новая строка!</span></div>
+              <div><span class="text-sky-300">s.replace(old, new)</span> <span class="text-slate-500"># все неперекрывающиеся</span></div>
+              <div><span class="text-sky-300">s.find(sub)</span> <span class="text-slate-500"># первый индекс или -1</span></div>
+              <div><span class="text-sky-300">s.split()</span> <span class="text-slate-500"># по любым пробелам -> list</span></div>
+              <div><span class="text-sky-300">sep.join(words)</span> <span class="text-slate-500"># склеить список строк</span></div>
+            </div>
+          </div>
+
+          <!-- Lists Card -->
+          <div class="bg-slate-800/70 border border-emerald-500/30 rounded-2xl p-5 space-y-3">
+            <h4 class="font-bold text-emerald-400 flex items-center gap-2"><span>📋</span> Lists &amp; Comprehensions</h4>
+            <div class="text-xs text-slate-300 space-y-1.5 font-mono bg-slate-900/90 p-3.5 rounded-xl border border-slate-700/70">
+              <div><span class="text-emerald-300">a.append(x)</span> <span class="text-slate-500"># +1 элемент (возвр. None)</span></div>
+              <div><span class="text-emerald-300">a.extend(it)</span> <span class="text-slate-500"># +элементы по одному</span></div>
+              <div><span class="text-emerald-300">a.insert(i, x)</span> <span class="text-slate-500"># вставить перед i</span></div>
+              <div><span class="text-emerald-300">a.remove(val)</span> <span class="text-slate-500"># удалить 1-е вхождение</span></div>
+              <div><span class="text-emerald-300">x = a.pop(i)</span> <span class="text-slate-500"># удалить и вернуть</span></div>
+              <div><span class="text-emerald-300">a.sort() vs sorted(a)</span> <span class="text-slate-500"># на месте vs копия</span></div>
+              <div><span class="text-emerald-300">[x*x for x in a if x &gt; 0]</span> <span class="text-slate-500"># фильтр + преобр.</span></div>
+            </div>
+          </div>
+
+          <!-- Tuples & Sets Card -->
+          <div class="bg-slate-800/70 border border-violet-500/30 rounded-2xl p-5 space-y-3">
+            <h4 class="font-bold text-violet-400 flex items-center gap-2"><span>🔗</span> Tuples &amp; Set Algebra</h4>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-700/70">
+                <div class="font-mono font-bold text-violet-300">a | b (Union)</div>
+                <div class="text-slate-400 mt-0.5">Хотя бы в одном (either)</div>
+              </div>
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-700/70">
+                <div class="font-mono font-bold text-violet-300">a &amp; b (Intersection)</div>
+                <div class="text-slate-400 mt-0.5">В обоих сразу (both)</div>
+              </div>
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-700/70">
+                <div class="font-mono font-bold text-violet-300">a - b (Difference)</div>
+                <div class="text-slate-400 mt-0.5">Только в a, нет в b</div>
+              </div>
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-700/70">
+                <div class="font-mono font-bold text-violet-300">a ^ b (XOR)</div>
+                <div class="text-slate-400 mt-0.5">Ровно в одном из двух</div>
+              </div>
+            </div>
+            <div class="text-xs font-mono text-slate-300 bg-slate-900/90 p-2.5 rounded-xl border border-slate-700/70">
+              <div><span class="text-violet-300">one = (7,)</span> <span class="text-slate-500"># запятая обязательна!</span></div>
+              <div><span class="text-violet-300">a &lt;= b</span> <span class="text-slate-500"># подмножество; discard(x) без ошибки</span></div>
+            </div>
+          </div>
+
+          <!-- Dictionaries Card -->
+          <div class="bg-slate-800/70 border border-amber-500/30 rounded-2xl p-5 space-y-3">
+            <h4 class="font-bold text-amber-400 flex items-center gap-2"><span>🗂️</span> Dictionaries &amp; Nested Patterns</h4>
+            <div class="text-xs text-slate-300 space-y-1.5 font-mono bg-slate-900/90 p-3.5 rounded-xl border border-slate-700/70">
+              <div><span class="text-amber-300">d.get(k, 0)</span> <span class="text-slate-500"># безопасно, не добавляет ключ</span></div>
+              <div><span class="text-amber-300">d[k] = d.get(k, 0) + 1</span> <span class="text-slate-500"># счётчик частот</span></div>
+              <div><span class="text-amber-300">if k not in d: d[k] = []</span> <span class="text-slate-500"># группировка</span></div>
+              <div><span class="text-amber-300">for k, v in d.items():</span> <span class="text-slate-500"># распаковка пар</span></div>
+              <div><span class="text-amber-300">for k in list(d.keys()):</span> <span class="text-slate-500"># безопасное удаление</span></div>
+              <div><span class="text-amber-300">d.pop(k, None)</span> <span class="text-slate-500"># удалить и вернуть</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-tab 2: Bug Clinic -->
+      <div id="subtab-bugs" class="hidden space-y-4">
+        <div class="bg-rose-950/30 border border-rose-500/30 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-rose-300">Bug Clinic: 12 главных ловушек на контрольной</h3>
+            <p class="text-xs text-slate-300 mt-0.5">Попробуй сам найти ошибку в каждом фрагменте, затем нажми на карточку, чтобы увидеть разбор и исправление.</p>
+          </div>
+          <span id="bugs-viewed-badge" class="text-xs font-mono bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-700 text-rose-300">0 / 12</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="bug-clinic-container">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Sub-tab 3: EN-RU Glossary -->
+      <div id="subtab-glossary" class="hidden space-y-4">
+        <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-white">EN → RU Словарь формулировок контрольной</h3>
+              <p class="text-xs text-slate-400">Ключевые английские термины, которые встречаются в условиях задач Part B и Bonus.</p>
+            </div>
+            <input type="text" id="glossary-search" oninput="renderGlossary()" placeholder="Поиск термина (EN или RU)..."
+              class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[540px]">
+              <thead>
+                <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase tracking-wider">
+                  <th class="py-2.5 px-3">English Term</th>
+                  <th class="py-2.5 px-3">Перевод</th>
+                  <th class="py-2.5 px-3">Контекст в Python</th>
+                </tr>
+              </thead>
+              <tbody id="glossary-tbody" class="divide-y divide-slate-700/50 text-slate-200">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+    Control Work 2 Prep • Python Collections (Strings, Lists, Tuples, Sets, Dictionaries) • Прогресс сохраняется локально в браузере
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. DATA: PART A TRACING QUESTIONS (24 verified questions, 4 per Q1-Q6)
+    // =========================================================================
+    const TRACE_QUESTIONS = [
+      // Q1: Strings indices & slices
+      {
+        id: 'q1_1', slot: 'Q1', topic: 'strings', slotLabel: 'Q1 · String Slices',
+        code: `s = "winter"\nprint(s[1:5:2], s[-1])`,
+        expected: `it r`,
+        explanation: `s[1:5:2] берёт индексы 1 ('i') и 3 ('t'), stop=5 не включается; s[-1] — последний символ 'r'.`
+      },
+      {
+        id: 'q1_2', slot: 'Q1', topic: 'strings', slotLabel: 'Q1 · String Slices',
+        code: `s = "Python"\nprint(s[1:4], s[::-1], s[::2])`,
+        expected: `yth nohtyP Pto`,
+        explanation: `s[1:4] -> индексы 1, 2, 3 ('yth'); s[::-1] переворачивает строку; s[::2] берёт индексы 0, 2, 4 ('Pto').`
+      },
+      {
+        id: 'q1_3', slot: 'Q1', topic: 'strings', slotLabel: 'Q1 · String Slices',
+        code: `s = "algorithm"\nprint(s[-3:], s[:3], s[2:6])`,
+        expected: `thm alg gori`,
+        explanation: `s[-3:] — последние 3 символа ('thm'); s[:3] — первые 3 ('alg'); s[2:6] — индексы 2, 3, 4, 5 ('gori').`
+      },
+      {
+        id: 'q1_4', slot: 'Q1', topic: 'strings', slotLabel: 'Q1 · String Slices',
+        code: `s = "abcdefg"\nprint(s[1:-1:2], len(s))`,
+        expected: `bdf 7`,
+        explanation: `stop=-1 (индекс 6) не включается; с индекса 1 с шагом 2 берутся 1('b'), 3('d'), 5('f'); длина строки 7.`
+      },
+
+      // Q2: String methods & search
+      {
+        id: 'q2_1', slot: 'Q2', topic: 'strings', slotLabel: 'Q2 · String Methods',
+        code: `s = "  Hello, World  "\nprint(s.strip().lower().replace("world", "python"))`,
+        expected: `hello, python`,
+        explanation: `Цепочка выполняется слева направо: strip убирает пробелы по краям, lower делает 'hello, world', затем replace заменяет 'world'.`
+      },
+      {
+        id: 'q2_2', slot: 'Q2', topic: 'strings', slotLabel: 'Q2 · String Methods',
+        code: `s = "  red! blue green! "\nw = s.strip().replace("!", "").split()\nr = "-".join(w)\nprint(r)\nprint(r.find("blue"))`,
+        expected: `red-blue-green\n4`,
+        explanation: `После очистки и join получаем 'red-blue-green'. Подстрока 'blue' начинается с индекса 4: r(0)e(1)d(2)-(3)b(4).`
+      },
+      {
+        id: 'q2_3', slot: 'Q2', topic: 'strings', slotLabel: 'Q2 · String Methods',
+        code: `s = "banana"\nprint(s.find("na"), s.find("xy"), s.count("a"))`,
+        expected: `2 -1 3`,
+        explanation: `Первое вхождение 'na' на индексе 2; 'xy' отсутствует -> -1; буква 'a' встречается 3 раза.`
+      },
+      {
+        id: 'q2_4', slot: 'Q2', topic: 'strings', slotLabel: 'Q2 · String Methods',
+        code: `name = "anna"\nname.upper()\nprint(name, "a,,b".split(","))`,
+        expected: `anna ['a', '', 'b']`,
+        explanation: `Строки неизменяемы! name.upper() вернул новую строку, но она никуда не сохранена. split(",") с аргументом сохраняет пустой элемент между запятыми.`
+      },
+
+      // Q3: List mutation & sorting
+      {
+        id: 'q3_1', slot: 'Q3', topic: 'lists', slotLabel: 'Q3 · List Mutation',
+        code: `a = [2, 4, 2]\na.remove(2)\na.insert(1, 9)\nprint(a)`,
+        expected: `[4, 9, 2]`,
+        explanation: `remove(2) удаляет только ПЕРВОЕ вхождение 2 -> [4, 2]. insert(1, 9) вставляет 9 перед индексом 1 -> [4, 9, 2].`
+      },
+      {
+        id: 'q3_2', slot: 'Q3', topic: 'lists', slotLabel: 'Q3 · List Mutation',
+        code: `a = [3, 1, 2]\nb = a\nc = a.copy()\na.sort()\nb.append(4)\nprint(c)\nprint(b)\nprint(a is b)`,
+        expected: `[3, 1, 2]\n[1, 2, 3, 4]\nTrue`,
+        explanation: `b — псевдоним (alias) того же объекта a, c — независимая копия. sort() и append() меняют общий объект a и b.`
+      },
+      {
+        id: 'q3_3', slot: 'Q3', topic: 'lists', slotLabel: 'Q3 · List Mutation',
+        code: `items = ['a', 'b']\nitems.append(['c', 'd'])\nprint(len(items))\nprint(items[2])`,
+        expected: `3\n['c', 'd']`,
+        explanation: `append() добавляет список как ОДИН вложенный элемент (в отличие от extend()). Длина стала 3, элемент с индексом 2 — сам список ['c', 'd'].`
+      },
+      {
+        id: 'q3_4', slot: 'Q3', topic: 'lists', slotLabel: 'Q3 · List Mutation',
+        code: `a = [10, 20, 30]\nx = a.pop(1)\nr = a.append(5)\nprint(x, r, a)`,
+        expected: `20 None [10, 30, 5]`,
+        explanation: `pop(1) удаляет и ВОЗВРАЩАЕТ 20. append(5) изменяет список на месте и возвращает None!`
+      },
+
+      // Q4: List comprehension & slicing
+      {
+        id: 'q4_1', slot: 'Q4', topic: 'lists', slotLabel: 'Q4 · Comprehensions',
+        code: `nums = [-2, 0, 3, 4]\nb = [n * n for n in nums if n > 0]\nprint(b)\nprint(nums[1:3])`,
+        expected: `[9, 16]\n[0, 3]`,
+        explanation: `В новый список попадают квадраты только чисел > 0 (3 и 4). Исходный nums не изменился, срез [1:3] — [0, 3].`
+      },
+      {
+        id: 'q4_2', slot: 'Q4', topic: 'lists', slotLabel: 'Q4 · Comprehensions',
+        code: `nums = [3, -1, 0, -4]\nc = [n if n >= 0 else 0 for n in nums]\nprint(c)`,
+        expected: `[3, 0, 0, 0]`,
+        explanation: `if...else перед for выбирает значение для каждого элемента: отрицательные заменяются на 0, длина списка сохраняется.`
+      },
+      {
+        id: 'q4_3', slot: 'Q4', topic: 'lists', slotLabel: 'Q4 · Comprehensions',
+        code: `a = [1, 2, 3, 4, 5]\nk = 7 % len(a)\nprint(a[k:] + a[:k])`,
+        expected: `[3, 4, 5, 1, 2]`,
+        explanation: `k = 7 % 5 = 2. Циклический сдвиг влево на 2 позиции: суффикс [3, 4, 5] + префикс [1, 2].`
+      },
+      {
+        id: 'q4_4', slot: 'Q4', topic: 'lists', slotLabel: 'Q4 · Comprehensions',
+        code: `names = [' ann ', '', ' BOB']\nres = [x.strip().upper() for x in names if x.strip()]\nprint(res)`,
+        expected: `['ANN', 'BOB']`,
+        explanation: `Пустая строка '' после strip() даёт False в условии if и отбрасывается. Остальные очищаются и переводятся в верхний регистр.`
+      },
+
+      // Q5: Tuple & Set operations
+      {
+        id: 'q5_1', slot: 'Q5', topic: 'tuples_sets', slotLabel: 'Q5 · Tuples & Sets',
+        code: `a = {1, 2, 3}\nb = {3, 4, 5}\nprint(sorted(a & b))\nprint(sorted(a - b))\nprint(sorted(a ^ b))`,
+        expected: `[3]\n[1, 2]\n[1, 2, 4, 5]`,
+        explanation: `& — пересечение; - — только в a; ^ — симметрическая разность (ровно в одном из двух). sorted() всегда возвращает список.`
+      },
+      {
+        id: 'q5_2', slot: 'Q5', topic: 'tuples_sets', slotLabel: 'Q5 · Tuples & Sets',
+        code: `s = set([2, 2, 1])\ns.add(3)\ns.discard(7)\nprint(sorted(s))\nprint(len(set('go')), len({'go'}))`,
+        expected: `[1, 2, 3]\n2 1`,
+        explanation: `discard(7) безопасно ничего не делает. set('go') разбивает строку на символы {'g', 'o'} (len=2), а {'go'} — множество из одного слова (len=1).`
+      },
+      {
+        id: 'q5_3', slot: 'Q5', topic: 'tuples_sets', slotLabel: 'Q5 · Tuples & Sets',
+        code: `p = (2, 5)\nx, y = p\np = (x + 1, y)\nprint(x, y)\nprint(p[::-1])\nprint(type(('ok',)) == tuple)`,
+        expected: `2 5\n(5, 3)\nTrue`,
+        explanation: `Перепривязка p не меняет x и y. ('ok',) с запятой — кортеж из 1 элемента.`
+      },
+      {
+        id: 'q5_4', slot: 'Q5', topic: 'tuples_sets', slotLabel: 'Q5 · Tuples & Sets',
+        code: `req = {'py', 'git'}\nknown = {'py', 'git', 'sql'}\nprint(req <= known, req == known)\nprint(sorted(known - req))`,
+        expected: `True False\n['sql']`,
+        explanation: `<= проверяет, является ли req подмножеством known (все элементы req есть в known). known - req даёт лишние навыки.`
+      },
+
+      // Q6: Dictionary traversal / nested values
+      {
+        id: 'q6_1', slot: 'Q6', topic: 'dicts', slotLabel: 'Q6 · Dictionaries',
+        code: `d = {'a': 1, 'b': 2, 'a': 3}\nd['c'] = d['b'] + 4\nd['b'] = 0\nprint(d)\nprint(d.get('b', 99), 'c' in d)`,
+        expected: `{'a': 3, 'b': 0, 'c': 6}\n0 True`,
+        explanation: `Повторный ключ 'a' перезаписывает значение на 3. get('b', 99) вернёт 0, а не 99, потому что ключ 'b' существует!`
+      },
+      {
+        id: 'q6_2', slot: 'Q6', topic: 'dicts', slotLabel: 'Q6 · Dictionaries',
+        code: `data = {'Mon': {'tea': 2, 'juice': 1}}\nday = data['Mon']\nday['tea'] = day.get('tea', 0) + 3\nday['water'] = day.get('water', 0) + 2\nprint(sum(day.values()), len(data))`,
+        expected: `8 1`,
+        explanation: `tea становится 5, juice=1, water=2 -> сумма 8. Внешний словарь data всё ещё имеет 1 ключ ('Mon').`
+      },
+      {
+        id: 'q6_3', slot: 'Q6', topic: 'dicts', slotLabel: 'Q6 · Dictionaries',
+        code: `d = {'a': 1, 'b': 2}\nv = d.keys()\nsnap = list(v)\nd['c'] = 3\ndel d['a']\nprint(list(v))\nprint(snap)`,
+        expected: `['b', 'c']\n['a', 'b']`,
+        explanation: `v = d.keys() — динамическое представление (view), отражает изменения. snap = list(v) — независимый снимок на момент создания.`
+      },
+      {
+        id: 'q6_4', slot: 'Q6', topic: 'dicts', slotLabel: 'Q6 · Dictionaries',
+        code: `a = {'scores': [80, 90]}\nb = a.copy()\nb['scores'].append(100)\nprint(a['scores'])\nprint(len(a['scores']))`,
+        expected: `[80, 90, 100]\n3`,
+        explanation: `copy() делает поверхностную копию: внешний словарь новый, но вложенный список общий для a и b!`
+      }
+    ];
+
+    // =========================================================================
+    // 2. DATA: PART B + BONUS CODING TASKS (12 authentic English tasks)
+    // =========================================================================
+    const CODING_TASKS = [
+      // TASK 1: TEXT
+      {
+        id: 't1_1', category: 'task1', topic: 'strings', badge: 'Task 1 · Text',
+        title: 'Clean, Join & Search',
+        en: `Read a line of words. Remove all '!' characters from each word, ignore extra spaces, join the cleaned words with hyphens '-', and print the resulting string. On the next line, print the index of the first occurrence of 'blue' in the final string (or -1 if not found).`,
+        ru: `Считайте строку слов. Удалите все символы '!' из каждого слова, игнорируйте лишние пробелы, соедините очищенные слова через дефис '-' и выведите итоговую строку. На следующей строке выведите индекс первого вхождения 'blue' в итоговой строке (или -1, если не найдено).`,
+        sampleIn: `  red!   blue   green! `,
+        sampleOut: `red-blue-green\n4`,
+        hints: [
+          `Шаг 1: Разбейте строку на слова через text.strip().split() — это автоматически уберёт лишние пробелы.`,
+          `Шаг 2: Очистите каждое слово через word.replace("!", "") в новом списке clean.`,
+          `Шаг 3: Склейте через "-".join(clean) и вызывайте .find("blue") именно у итоговой строки result, а не у исходного ввода.`
+        ],
+        solution: `text = input()\nwords = text.strip().split()\nclean = []\nfor word in words:\n    clean.append(word.replace("!", ""))\nresult = "-".join(clean)\nprint(result)\nprint(result.find("blue"))`,
+        checklist: [
+          `Использован split() без аргументов, чтобы схлопнуть множественные пробелы`,
+          `Вызван replace("!", "") для каждого слова, а результат сохранён`,
+          `find("blue") вызван на result, а не на text`
+        ]
+      },
+      {
+        id: 't1_2', category: 'task1', topic: 'strings', badge: 'Task 1 · Text',
+        title: 'Semicolon Tags Cleaner',
+        en: `Read a line of semicolon-separated items. Some items may contain only spaces. Strip surrounding spaces from each item, discard empty items, reverse the remaining items, and print them joined with ' / '. Also print the count of remaining items on the first line.`,
+        ru: `Считайте строку элементов, разделённых точкой с запятой. Некоторые элементы могут состоять только из пробелов. Уберите пробелы по краям каждого элемента, отбросьте пустые, разверните оставшиеся в обратном порядке и выведите через ' / '. На первой строке выведите количество оставшихся элементов.`,
+        sampleIn: `red; ; blue;  green ;`,
+        sampleOut: `3\ngreen / blue / red`,
+        hints: [
+          `Шаг 1: Разбейте строку по точке с запятой: parts = input().split(";").`,
+          `Шаг 2: Для каждого элемента сделайте item = part.strip() и добавляйте в список clean только если item != "".`,
+          `Шаг 3: Выведите len(clean) и " / ".join(clean[::-1]).`
+        ],
+        solution: `parts = input().split(";")\nclean = [p.strip() for p in parts if p.strip() != ""]\nprint(len(clean))\nprint(" / ".join(clean[::-1]))`,
+        checklist: [
+          `Пустые элементы (включая состоящие только из пробелов) отброшены после strip()`,
+          `Развёрнут порядок элементов (clean[::-1]), а не буквы внутри слов`,
+          `Разделитель ровно " / " с пробелами вокруг слэша`
+        ]
+      },
+      {
+        id: 't1_3', category: 'task1', topic: 'strings', badge: 'Task 1 · Text',
+        title: 'Key-Value Record Parser',
+        en: `Read a line containing semicolon-separated fields of the form key=value. Spaces may surround fields or '='. In values, '_' represents a space. For each field, print "key: value" on a new line with spaces trimmed and underscores in the value replaced by spaces.`,
+        ru: `Считайте строку с полями формата key=value, разделёнными точкой с запятой. Вокруг полей и знака '=' могут быть пробелы. В значениях символ '_' обозначает пробел. Для каждого поля выведите "key: value" на новой строке, убрав пробелы по краям и заменив '_' в значении на пробел.`,
+        sampleIn: `code=AB_12; city= New_York ; status= in_progress`,
+        sampleOut: `code: AB 12\ncity: New York\nstatus: in progress`,
+        hints: [
+          `Шаг 1: Разбейте строку на поля через input().split(";").`,
+          `Шаг 2: Каждое поле разбейте по "=" на key, val = field.split("=").`,
+          `Шаг 3: Примените .strip() к key и .strip().replace("_", " ") к val.`
+        ],
+        solution: `line = input()\nfor field in line.split(";"):\n    key, val = field.split("=")\n    key = key.strip()\n    val = val.strip().replace("_", " ")\n    print(f"{key}: {val}")`,
+        checklist: [
+          `Пробелы удалены и вокруг key, и вокруг val`,
+          `Подчёркивания заменены на пробелы только в val`,
+          `Формат вывода точно "key: value"`
+        ]
+      },
+
+      // TASK 2: COLLECTIONS
+      {
+        id: 't2_1', category: 'task2', topic: 'lists', badge: 'Task 2 · Collections',
+        title: 'Common Large & All Distinct',
+        en: `Read two lines of space-separated integers. Keep numbers present in BOTH lists that are strictly greater than 5, and print them as a sorted list. On the next line, print a sorted list of every distinct number appearing in EITHER list.`,
+        ru: `Считайте две строки целых чисел через пробел. Оставьте числа, присутствующие в ОБОИХ списках и строго большие 5, и выведите их в виде отсортированного списка. На следующей строке выведите отсортированный список всех различных чисел из ХОТЯ БЫ ОДНОГО списка.`,
+        sampleIn: `7 1 7 6\n2 6 7`,
+        sampleOut: `[6, 7]\n[1, 2, 6, 7]`,
+        hints: [
+          `Шаг 1: Считайте оба списка через list comprehension: a = [int(x) for x in input().split()].`,
+          `Шаг 2: Пересечение множеств: common = set(a) & set(b). Отфильтруйте x > 5 и отсортируйте.`,
+          `Шаг 3: Объединение множеств: sorted(set(a) | set(b)).`
+        ],
+        solution: `a = [int(x) for x in input().split()]\nb = [int(x) for x in input().split()]\ncommon = set(a) & set(b)\nlarge = sorted([x for x in common if x > 5])\nprint(large)\nprint(sorted(set(a) | set(b)))`,
+        checklist: [
+          `Числа преобразованы в int() до сравнения > 5 и сортировки`,
+          `Использованы операторы & (пересечение) и | (объединение)`,
+          `sorted() использован для вывода, так как set не упорядочен`
+        ]
+      },
+      {
+        id: 't2_2', category: 'task2', topic: 'tuples_sets', badge: 'Task 2 · Collections',
+        title: 'Skills Readiness Check',
+        en: `Read required skills on line 1 and a student's skills on line 2 (space-separated). Ignore letter case and extra spaces. Print "Ready: True" or "Ready: False" (whether all required skills are known), "Missing: [...]" (sorted missing skills), and "Extra: [...]" (sorted extra skills).`,
+        ru: `В первой строке вводятся обязательные навыки, во второй — навыки студента (через пробел). Игнорируйте регистр и лишние пробелы. Выведите "Ready: True/False" (известны ли все обязательные), "Missing: [...]" (отсутствующие по алфавиту) и "Extra: [...]" (дополнительные по алфавиту).`,
+        sampleIn: `python git\n  python SQL python `,
+        sampleOut: `Ready: False\nMissing: ['git']\nExtra: ['sql']`,
+        hints: [
+          `Шаг 1: Нормализуйте обе строки: req = set(input().lower().split()) и known = set(input().lower().split()).`,
+          `Шаг 2: Готовность проверяется через подмножество: ready = req <= known.`,
+          `Шаг 3: Недостающие: sorted(req - known). Дополнительные: sorted(known - req).`
+        ],
+        solution: `req = set(input().lower().split())\nknown = set(input().lower().split())\nprint("Ready:", req <= known)\nprint("Missing:", sorted(req - known))\nprint("Extra:", sorted(known - req))`,
+        checklist: [
+          `Регистр приведён к нижнему (.lower()) до создания множеств`,
+          `Не перепутано направление разности: req - known (missing) и known - req (extra)`,
+          `Оба списка отсортированы через sorted()`
+        ]
+      },
+      {
+        id: 't2_3', category: 'task2', topic: 'lists', badge: 'Task 2 · Collections',
+        title: 'Order-Preserving Filter & Unique',
+        en: `Read a line of integers. Using a list comprehension, replace all negative numbers with 0. Then build a list of unique positive numbers preserving their first-appearance order (use a "seen" set for fast checks, NOT list(set(...))). Print the cleaned list, unique positive values, and their sorted copy.`,
+        ru: `Считайте строку целых чисел. С помощью list comprehension замените все отрицательные числа на 0. Затем постройте список уникальных положительных чисел в порядке первого появления (используйте множество seen, НЕ list(set(...))). Выведите очищенный список, уникальные положительные и их отсортированную копию.`,
+        sampleIn: `-2 5 2 5 0 -1 3 2 9`,
+        sampleOut: `[0, 5, 2, 5, 0, 0, 3, 2, 9]\n[5, 2, 3, 9]\n[2, 3, 5, 9]`,
+        hints: [
+          `Шаг 1: nums = [int(x) for x in input().split()], затем cleaned = [x if x >= 0 else 0 for x in nums].`,
+          `Шаг 2: Создайте seen = set() и unique = []. В цикле по cleaned проверяйте if x > 0 and x not in seen.`,
+          `Шаг 3: Выведите cleaned, unique и sorted(unique).`
+        ],
+        solution: `nums = [int(x) for x in input().split()]\ncleaned = [x if x >= 0 else 0 for x in nums]\nseen = set()\nunique = []\nfor x in cleaned:\n    if x > 0 and x not in seen:\n        seen.add(x)\n        unique.append(x)\nprint(cleaned)\nprint(unique)\nprint(sorted(unique))`,
+        checklist: [
+          `Использован условный comprehension x if x >= 0 else 0 (длина сохраняется)`,
+          `Порядок первого появления сохранён через seen = set() + unique = []`,
+          `sorted(unique) не изменяет сам список unique`
+        ]
+      },
+
+      // TASK 3: DICTIONARIES & NESTED
+      {
+        id: 't3_1', category: 'task3', topic: 'dicts', badge: 'Task 3 · Dictionaries',
+        title: 'Group Names by City',
+        en: `Read integer n (n >= 0), then n lines "city name". Group names into a dictionary mapping each city to a list of names in input order. For each city (in first-appearance order), print the city name, the number of entries, and the list of names.`,
+        ru: `Считайте целое число n (n >= 0), затем n строк "город имя". Сгруппируйте имена в словарь город -> список имён в порядке ввода. Для каждого города (в порядке первого появления) выведите название города, количество записей и список имён.`,
+        sampleIn: `3\nKazan Mia\nUfa Leo\nKazan Zoe`,
+        sampleOut: `Kazan 2 ['Mia', 'Zoe']\nUfa 1 ['Leo']`,
+        hints: [
+          `Шаг 1: Создайте пустой словарь data = {} до цикла for _ in range(n).`,
+          `Шаг 2: Внутри цикла инициализируйте список только один раз: if city not in data: data[city] = []. Затем data[city].append(name).`,
+          `Шаг 3: Для отчёта используйте for city, names in data.items():.`
+        ],
+        solution: `n = int(input())\ndata = {}\nfor _ in range(n):\n    city, name = input().split()\n    if city not in data:\n        data[city] = []\n    data[city].append(name)\nfor city, names in data.items():\n    print(city, len(names), names)`,
+        checklist: [
+          `Словарь data = {} создан ДО цикла`,
+          `Список data[city] = [] создаётся только если city not in data`,
+          `Корректно работает при n = 0 (ничего не выводит и не падает)`
+        ]
+      },
+      {
+        id: 't3_2', category: 'task3', topic: 'dicts', badge: 'Task 3 · Dictionaries',
+        title: 'Nested Daily Sales Tracker',
+        en: `Read n, then n lines "day product qty" (qty is integer). Store data in a nested dictionary day -> {product: total_qty} accumulating quantities for repeated products on the same day. For each day in first-appearance order, print the day and the total quantity of all products sold that day.`,
+        ru: `Считайте n, затем n строк "день товар количество" (количество целое). Храните данные во вложенном словаре день -> {товар: суммарное_количество}, накапливая количества для повторяющихся товаров в тот же день. Для каждого дня выведите день и общую сумму количеств за этот день.`,
+        sampleIn: `4\nMon tea 2\nMon juice 1\nTue tea 5\nMon tea 3`,
+        sampleOut: `Mon 6\nTue 5`,
+        hints: [
+          `Шаг 1: В цикле распакуйте day, prod, qty_str = input().split(); qty = int(qty_str).`,
+          `Шаг 2: Если day not in data: data[day] = {}. Затем inner = data[day]; inner[prod] = inner.get(prod, 0) + qty.`,
+          `Шаг 3: Для каждого дня посчитайте сумму через sum(counts.values()).`
+        ],
+        solution: `n = int(input())\ndata = {}\nfor _ in range(n):\n    day, prod, qty = input().split()\n    qty = int(qty)\n    if day not in data:\n        data[day] = {}\n    day_dict = data[day]\n    day_dict[prod] = day_dict.get(prod, 0) + qty\n\nfor day, counts in data.items():\n    print(day, sum(counts.values()))`,
+        checklist: [
+          `Внутренний словарь инициализируется только при отсутствии ключа day`,
+          `Используется get(prod, 0) + qty для накопления`,
+          `qty преобразовано в int()`
+        ]
+      },
+      {
+        id: 't3_3', category: 'task3', topic: 'dicts', badge: 'Task 3 · Dictionaries',
+        title: 'Student Grade Averages',
+        en: `Read n, then n lines "name grade1 grade2 ..." (unique names; a student may have zero grades). Store name -> list of int grades. Print each student's name and average to 1 decimal place (:.1f), or "No grades". Finally print "Overall: X.X" across all individual grades, or "No grades" if none exist.`,
+        ru: `Считайте n, затем n строк "имя оценка1 оценка2 ..." (имена уникальны; оценок может не быть). Храните имя -> список целых оценок. Выведите имя и средний балл (1 знак после запятой) или "No grades". В конце выведите "Overall: X.X" по всем оценкам, либо "No grades".`,
+        sampleIn: `3\nMia 80 100\nLeo\nZoe 70`,
+        sampleOut: `Mia 90.0\nLeo No grades\nZoe 70.0\nOverall: 83.3`,
+        hints: [
+          `Шаг 1: parts = input().split(); name = parts[0]; grades = [int(x) for x in parts[1:]].`,
+          `Шаг 2: Перед делением всегда проверяйте if len(grades) == 0: print(name, "No grades").`,
+          `Шаг 3: Накапливайте all_sum и all_cnt по всем оценкам; в конце проверьте all_cnt > 0.`
+        ],
+        solution: `n = int(input())\nstudents = {}\nfor _ in range(n):\n    parts = input().split()\n    name = parts[0]\n    students[name] = [int(x) for x in parts[1:]]\n\nall_sum = 0\nall_cnt = 0\nfor name, grades in students.items():\n    if len(grades) == 0:\n        print(name, "No grades")\n    else:\n        avg = sum(grades) / len(grades)\n        print(f"{name} {avg:.1f}")\n        all_sum += sum(grades)\n        all_cnt += len(grades)\n\nif all_cnt == 0:\n    print("No grades")\nelse:\n    print(f"Overall: {all_sum / all_cnt:.1f}")`,
+        checklist: [
+          `Нет деления на ноль, если у студента пустой список оценок`,
+          `Overall считается по всем индивидуальным оценкам, а не как среднее средних`,
+          `Форматирование строго с 1 знаком после запятой (:.1f)`
+        ]
+      },
+      {
+        id: 't3_4', category: 'task3', topic: 'dicts', badge: 'Task 3 · Dictionaries',
+        title: 'Safe Zero-Stock Removal & Revenue',
+        en: `Read n, then n lines "product price qty". Build a dict product -> total_revenue (accumulate price * qty). Then remove all products with total revenue == 0 using a snapshot of keys (list(d.keys())). Print the remaining dictionary and the grand total revenue.`,
+        ru: `Считайте n, затем n строк "товар цена количество". Постройте словарь товар -> суммарная_выручка (накапливая price * qty). Затем удалите все товары с выручкой == 0, используя снимок ключей (list(d.keys())). Выведите оставшийся словарь и общую выручку.`,
+        sampleIn: `4\ntea 10 2\nbook 50 0\ntea 12 3\npen 0 5`,
+        sampleOut: `{'tea': 56}\n56`,
+        hints: [
+          `Шаг 1: Накопите выручку: rev[prod] = rev.get(prod, 0) + int(price) * int(qty).`,
+          `Шаг 2: Не удаляйте ключи в прямом цикле for k in rev! Используйте for k in list(rev.keys()):.`,
+          `Шаг 3: Выведите rev и sum(rev.values()).`
+        ],
+        solution: `n = int(input())\nrev = {}\nfor _ in range(n):\n    prod, price, qty = input().split()\n    rev[prod] = rev.get(prod, 0) + int(price) * int(qty)\n\nfor prod in list(rev.keys()):\n    if rev[prod] == 0:\n        del rev[prod]\n\nprint(rev)\nprint(sum(rev.values()))`,
+        checklist: [
+          `Удаление происходит по снимку list(rev.keys()), чтобы избежать RuntimeError`,
+          `Выручка накапливается (+=), а не перезаписывается`,
+          `Корректно работает при n = 0 (выведет {} и 0)`
+        ]
+      },
+
+      // BONUS: TUPLES & SETS
+      {
+        id: 'b_1', category: 'bonus', topic: 'tuples_sets', badge: 'Bonus · Tuple Records',
+        title: 'Repeated Seat Bookings (Tuple Records)',
+        en: `Read n, then n lines "row seat" (integers). Represent each seat as a tuple (row, seat). Using sets (seen and repeated), print the number of unique seats, a sorted list of seats booked at least twice, and the number of extra booking records.`,
+        ru: `Считайте n, затем n строк "ряд место" (целые числа). Представьте каждое место кортежем (row, seat). Используя множества (seen и repeated), выведите число уникальных мест, отсортированный список мест с повторными бронями и число лишних записей.`,
+        sampleIn: `6\n1 2\n1 3\n1 2\n2 1\n1 3\n1 3`,
+        sampleOut: `Unique seats: 3\nRepeated: [(1, 2), (1, 3)]\nExtra bookings: 3`,
+        hints: [
+          `Шаг 1: Создайте seen = set() и repeated = set().`,
+          `Шаг 2: Для каждой пары r, c = input().split() создайте кортеж seat = (int(r), int(c)). Если seat in seen: repeated.add(seat), иначе seen.add(seat).`,
+          `Шаг 3: Лишних записей: n - len(seen).`
+        ],
+        solution: `n = int(input())\nseen = set()\nrepeated = set()\nfor _ in range(n):\n    r, c = input().split()\n    seat = (int(r), int(c))\n    if seat in seen:\n        repeated.add(seat)\n    else:\n        seen.add(seat)\n\nprint("Unique seats:", len(seen))\nprint("Repeated:", sorted(repeated))\nprint("Extra bookings:", n - len(seen))`,
+        checklist: [
+          `Используется кортеж (int(r), int(c)), а не список [r, c] (список нельзя класть в set)`,
+          `repeated — это множество, чтобы повторно забронированное 3 раза место не дублировалось`,
+          `Лишние брони равны n - len(seen)`
+        ]
+      },
+      {
+        id: 'b_2', category: 'bonus', topic: 'tuples_sets', badge: 'Bonus · Multi-Structure',
+        title: 'Workshop Attendance Report',
+        en: `Read registered names on line 1, then n, then n lines "topic name" where topic is "Python" or "Data". Ignore case. Store logs as a list of (topic, name) tuples and build two attendee sets. Print sorted lists for: Attended, Both, Exactly one, Absent, Unexpected.`,
+        ru: `В первой строке вводятся зарегистрированные имена, затем n и n строк "тема имя" (Python или Data). Игнорируйте регистр. Сохраните логи как список кортежей (topic, name) и постройте два множества участников. Выведите отсортированные списки: Attended, Both, Exactly one, Absent, Unexpected.`,
+        sampleIn: `ann bob cy dan\n5\nPython Ann\npython BOB\nData bob\ndata Cy\ndata Eve`,
+        sampleOut: `Attended: ['ann', 'bob', 'cy', 'eve']\nBoth: ['bob']\nExactly one: ['ann', 'cy', 'eve']\nAbsent: ['dan']\nUnexpected: ['eve']`,
+        hints: [
+          `Шаг 1: registered = set(input().lower().split()). Считайте логи в список кортежей (topic.lower(), name.lower()).`,
+          `Шаг 2: Распакуйте кортежи в цикле for topic, name in logs: и разложите имена в множества py_set и data_set.`,
+          `Шаг 3: attended = py_set | data_set; both = py_set & data_set; one = py_set ^ data_set; absent = registered - attended; unexpected = attended - registered.`
+        ],
+        solution: `registered = set(input().lower().split())\nn = int(input())\nlogs = []\nfor _ in range(n):\n    topic, name = input().split()\n    logs.append((topic.lower(), name.lower()))\n\npy_set = set()\ndata_set = set()\nfor topic, name in logs:\n    if topic == "python":\n        py_set.add(name)\n    elif topic == "data":\n        data_set.add(name)\n\nattended = py_set | data_set\nprint("Attended:", sorted(attended))\nprint("Both:", sorted(py_set & data_set))\nprint("Exactly one:", sorted(py_set ^ data_set))\nprint("Absent:", sorted(registered - attended))\nprint("Unexpected:", sorted(attended - registered))`,
+        checklist: [
+          `Имена и темы нормализованы через .lower()`,
+          `Использованы правильные операции: |, &, ^, -`,
+          `Все выводимые списки отсортированы через sorted()`
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. DATA: BUG CLINIC (12 classic traps)
+    // =========================================================================
+    const BUG_CLINIC = [
+      {
+        id: 'bug1', title: 'Игнорирование результата метода строки',
+        buggy: `name = "anna"\nname.upper()\nprint(name) # anna`,
+        fix: `name = name.upper()`,
+        why: `Строки неизменяемы. Метод upper() возвращает НОВУЮ строку и не меняет исходную переменную.`
+      },
+      {
+        id: 'bug2', title: 'Присваивание результата sort()',
+        buggy: `a = [3, 1, 2]\na = a.sort()\nprint(a) # None`,
+        fix: `a.sort() # или a = sorted(a)`,
+        why: `Мутирующие методы списка (sort, append, remove, reverse) меняют список на месте и возвращают None.`
+      },
+      {
+        id: 'bug3', title: 'Кортеж из одного элемента без запятой',
+        buggy: `single = (7)\nprint(type(single)) # int`,
+        fix: `single = (7,)`,
+        why: `Круглые скобки без запятой — это просто группировка выражения. Кортеж создаёт именно запятая.`
+      },
+      {
+        id: 'bug4', title: 'Пустое множество через {}',
+        buggy: `empty = {}\nempty.add(1) # AttributeError`,
+        fix: `empty = set()`,
+        why: `{} в Python создаёт пустой словарь (dict), а не множество (set).`
+      },
+      {
+        id: 'bug5', title: 'update("go") вместо add("go")',
+        buggy: `s = set()\ns.update("go")\n# {'g', 'o'} вместо {'go'}!`,
+        fix: `s.add("go")`,
+        why: `update() принимает итерируемый объект и добавляет строку посимвольно. Для одного слова используйте add().`
+      },
+      {
+        id: 'bug6', title: 'Логические or / and вместо | / &',
+        buggy: `a = {1, 2}; b = {2, 3}\nprint(a and b) # {2, 3}!`,
+        fix: `print(a & b) # {2}`,
+        why: `Операторы and/or возвращают один из операндов, а не пересечение/объединение множеств.`
+      },
+      {
+        id: 'bug7', title: 'Ловушка a ^ b ^ c для 3 множеств',
+        buggy: `# "Ровно в одном из 3":\nres = a ^ b ^ c`,
+        fix: `res = (a ^ b ^ c) - (a & b & c)`,
+        why: `Выражение a ^ b ^ c включает также элементы, которые есть во ВСЕХ ТРЁХ множествах сразу!`
+      },
+      {
+        id: 'bug8', title: 'Проверка ключа через if d.get(k):',
+        buggy: `prices = {'water': 0}\nif prices.get('water'):\n    print(prices['water'])`,
+        fix: `if 'water' in prices:`,
+        why: `Ноль (0) — falsy-значение! Для цены 0 условие if d.get(k) вернёт False, как будто ключа нет.`
+      },
+      {
+        id: 'bug9', title: 'Сброс списка внутри цикла',
+        buggy: `for city, name in pairs:\n    data[city] = []\n    data[city].append(name)`,
+        fix: `if city not in data:\n    data[city] = []\ndata[city].append(name)`,
+        why: `Без проверки if city not in data каждая новая запись стирает всех предыдущих людей в этом городе.`
+      },
+      {
+        id: 'bug10', title: 'Удаление ключей во время итерации',
+        buggy: `for k in stock:\n    if stock[k] == 0:\n        del stock[k] # RuntimeError`,
+        fix: `for k in list(stock.keys()):\n    if stock[k] == 0:\n        del stock[k]`,
+        why: `Нельзя менять размер словаря во время прямого обхода. Итерируйтесь по снимку list(stock.keys()).`
+      },
+      {
+        id: 'bug11', title: 'Индексация view-объекта словаря',
+        buggy: `first = d.keys()[0] # TypeError`,
+        fix: `first = list(d.keys())[0]`,
+        why: `d.keys(), d.values() и d.items() возвращают динамические представления (views), их нельзя индексировать напрямую.`
+      },
+      {
+        id: 'bug12', title: 'Поверхностная копия вложенного словаря',
+        buggy: `b = a.copy()\nb['scores'].append(100)\n# a['scores'] тоже изменился!`,
+        fix: `b = {k: v.copy() for k, v in a.items()}`,
+        why: `dict.copy() создаёт новый внешний словарь, но вложенные списки остаются общими ссылками.`
+      }
+    ];
+
+    // =========================================================================
+    // 4. DATA: EN -> RU GLOSSARY (26 key exam terms)
+    // =========================================================================
+    const GLOSSARY = [
+      { en: 'distinct / unique', ru: 'различные / уникальные', ctx: 'set(items), len(set(a))' },
+      { en: 'insertion order', ru: 'порядок вставки (добавления)', ctx: 'Словари в Python сохраняют порядок добавления ключей' },
+      { en: 'first-appearance order', ru: 'порядок первого появления', ctx: 'seen = set() + список результата' },
+      { en: 'preserve order', ru: 'сохранить исходный порядок', ctx: 'Не использовать list(set(a))' },
+      { en: 'in-place', ru: 'на месте (изменяя сам объект)', ctx: 'a.sort(), a.append(x) -> возвращают None' },
+      { en: 'mutate / modify', ru: 'изменить объект', ctx: 'Списки и словари изменяемы, строки и кортежи — нет' },
+      { en: 'leading / trailing spaces', ru: 'пробелы в начале / конце строки', ctx: 's.strip() удаляет внешние пробелы' },
+      { en: 'non-overlapping', ru: 'неперекрывающиеся (вхождения)', ctx: 's.replace(old, new), s.count(sub)' },
+      { en: 'tie (on a tie)', ru: 'равенство (при равенстве)', ctx: 'Обновлять максимум только при строгом >' },
+      { en: 'hashable', ru: 'хешируемый (неизменяемый)', ctx: 'int, str, tuple — можно в set и в ключи dict' },
+      { en: 'subset / superset', ru: 'подмножество / надмножество', ctx: 'req <= known (все элементы req есть в known)' },
+      { en: 'overlap', ru: 'пересечение / совпадение', ctx: 'a & b' },
+      { en: 'either ... or ...', ru: 'хотя бы в одном из', ctx: 'a | b (объединение)' },
+      { en: 'exactly one', ru: 'ровно в одном (не в обоих)', ctx: 'a ^ b (симметрическая разность для 2 множеств)' },
+      { en: 'accumulate', ru: 'накапливать (суммировать)', ctx: 'd[k] = d.get(k, 0) + val' },
+      { en: 'unpack', ru: 'распаковать (кортеж/пару)', ctx: 'for name, score in records:' },
+      { en: 'snapshot', ru: 'снимок (независимая копия списка)', ctx: 'list(d.keys()) для безопасного удаления' },
+      { en: 'view', ru: 'динамическое представление', ctx: 'd.keys() отражает будущие изменения словаря' },
+      { en: 'falsy', ru: 'ложное в булевом контексте', ctx: '0, "", [], {} -> False (осторожно с if d.get(k):)' },
+      { en: 'single-word', ru: 'из одного слова (без пробелов)', ctx: 'Можно безопасно считывать через input().split()' },
+      { en: 'nonnegative', ru: 'неотрицательное (>= 0)', ctx: 'Может быть равно 0! Проверяйте крайний случай' },
+      { en: 'ignore case', ru: 'без учёта регистра', ctx: 'Привести к .lower() до сравнения или записи' },
+      { en: 'contiguous', ru: 'непрерывный (подряд идущий)', ctx: 'Подстрока или срез списка' },
+      { en: '1 decimal place', ru: 'с точностью до 1 знака', ctx: 'print(f"{avg:.1f}")' },
+      { en: 'absent / missing', ru: 'отсутствующий', ctx: 'find() -> -1; get(k, default)' },
+      { en: 'grand total', ru: 'общий итог (по всем группам)', ctx: 'sum(d.values())' }
+    ];
+
+    // =========================================================================
+    // 5. STATE & LOCALSTORAGE
+    // =========================================================================
+    let state = {
+      activeTab: 'overview',
+      activeSubTab: 'structures',
+      traceFilter: 'ALL',
+      codingFilter: 'ALL',
+      miniTraceMode: false,
+      miniTraceIds: [],
+      miniTraceSeconds: 900,
+      miniTraceInterval: null,
+      // Persisted
+      traceSolved: JSON.parse(localStorage.getItem('cw2_trace_solved') || '{}'),
+      tasksStatus: JSON.parse(localStorage.getItem('cw2_tasks_status') || '{}'),
+      tasksCode: JSON.parse(localStorage.getItem('cw2_tasks_code') || '{}'),
+      bugsViewed: JSON.parse(localStorage.getItem('cw2_bugs_viewed') || '{}'),
+      // Mock Exam
+      mockVariant: null,
+      mockSecondsLeft: 90 * 60,
+      mockRunning: false,
+      mockInterval: null,
+      mockGraded: false,
+      mockSelfChecks: {}
+    };
+
+    function saveState() {
+      localStorage.setItem('cw2_trace_solved', JSON.stringify(state.traceSolved));
+      localStorage.setItem('cw2_tasks_status', JSON.stringify(state.tasksStatus));
+      localStorage.setItem('cw2_tasks_code', JSON.stringify(state.tasksCode));
+      localStorage.setItem('cw2_bugs_viewed', JSON.stringify(state.bugsViewed));
+      updateGlobalProgress();
+    }
+
+    function resetAllProgress() {
+      state.traceSolved = {};
+      state.tasksStatus = {};
+      state.tasksCode = {};
+      state.bugsViewed = {};
+      saveState();
+      renderOverview();
+      renderTraceQuestions();
+      renderCodingTasks();
+      renderBugClinic();
+      showToast('Прогресс сброшен', 'info');
+    }
+
+    // =========================================================================
+    // 6. UTILITIES: HTML ESCAPE, PYTHON HIGHLIGHTER, TOAST, ANSWER NORMALIZER
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // Safe token-based Python syntax highlighter
+    function highlightPython(code) {
+      const escaped = escapeHtml(code);
+      const tokenRegex = /(#[^\n]*)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|\b(def|return|if|elif|else|for|while|in|not|and|or|is|True|False|None|del|break|continue|pass)\b|\b(print|len|int|str|list|tuple|set|dict|sorted|sum|min|max|range|type|input)\b|\b(\d+)\b/g;
+      return escaped.replace(tokenRegex, (match, com, str, kw, fn, num) => {
+        if (com) return `<span class="py-com">${com}</span>`;
+        if (str) return `<span class="py-str">${str}</span>`;
+        if (kw) return `<span class="py-kw">${kw}</span>`;
+        if (fn) return `<span class="py-fn">${fn}</span>`;
+        if (num) return `<span class="py-num">${num}</span>`;
+        return match;
+      });
+    }
+
+    function normalizeOutput(str) {
+      return str
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map(line => line.trimEnd())
+        .join('\n')
+        .trim();
+    }
+
+    function checkTraceAnswer(userRaw, expectedRaw) {
+      const u = normalizeOutput(userRaw);
+      const e = normalizeOutput(expectedRaw);
+      if (u === e) return { ok: true, quoteWarning: false };
+      if (u.replace(/"/g, "'") === e.replace(/"/g, "'")) {
+        return { ok: true, quoteWarning: true };
+      }
+      return { ok: false, quoteWarning: false };
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-500/95 text-slate-950',
+        error: 'bg-rose-500/95 text-white',
+        info: 'bg-sky-500/95 text-slate-950'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl font-semibold text-sm shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    // Tab-key -> 4 spaces handler for paper editors
+    function handleEditorKeydown(e) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const ta = e.target;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        ta.value = ta.value.substring(0, start) + '    ' + ta.value.substring(end);
+        ta.selectionStart = ta.selectionEnd = start + 4;
+        ta.dispatchEvent(new Event('input'));
+      }
+    }
+
+    // =========================================================================
+    // 7. NAVIGATION & GLOBAL PROGRESS
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-sky-500/15 text-sky-300 border border-sky-500/40';
+        } else {
+          btn.className = 'nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800 border border-transparent';
+        }
+      });
+
+      if (tabName === 'overview') renderOverview();
+      if (tabName === 'mock' && !state.mockVariant) generateMockVariant();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchSubTab(subName) {
+      state.activeSubTab = subName;
+      ['structures', 'bugs', 'glossary'].forEach(s => {
+        document.getElementById(`subtab-${s}`).classList.toggle('hidden', s !== subName);
+      });
+      document.querySelectorAll('.subtab-btn').forEach(btn => {
+        if (btn.dataset.subtab === subName) {
+          btn.className = 'subtab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow-md';
+        } else {
+          btn.className = 'subtab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-slate-700/60';
+        }
+      });
+    }
+
+    function updateGlobalProgress() {
+      const traceDone = Object.keys(state.traceSolved).filter(k => state.traceSolved[k]).length;
+      const codingDone = Object.keys(state.tasksStatus).filter(k => state.tasksStatus[k] === 'confident').length;
+      const total = TRACE_QUESTIONS.length + CODING_TASKS.length; // 24 + 12 = 36
+      const pct = Math.round(((traceDone + codingDone) / total) * 100);
+
+      document.getElementById('header-progress-text').textContent = `${pct}%`;
+      document.getElementById('header-progress-text-mobile').textContent = `${pct}%`;
+      document.getElementById('header-progress-bar').style.width = `${pct}%`;
+
+      const codingCountEl = document.getElementById('coding-solved-count');
+      if (codingCountEl) codingCountEl.textContent = codingDone;
+    }
+
+    // =========================================================================
+    // 8. TAB 1: OVERVIEW RENDER
+    // =========================================================================
+    function renderOverview() {
+      const topics = [
+        { key: 'strings', name: 'Strings', sub: 'Индексы, срезы, методы', color: 'sky', icon: '🔤' },
+        { key: 'lists', name: 'Lists', sub: 'Мутация, сортировка, comprehensions', color: 'emerald', icon: '📋' },
+        { key: 'tuples_sets', name: 'Tuples & Sets', sub: 'Распаковка, | & - ^, кортежи в set', color: 'violet', icon: '🔗' },
+        { key: 'dicts', name: 'Dictionaries', sub: 'get(), items(), вложенные структуры', color: 'amber', icon: '🗂️' }
+      ];
+
+      const container = document.getElementById('mastery-cards-container');
+      container.innerHTML = topics.map(t => {
+        const tTraces = TRACE_QUESTIONS.filter(q => q.topic === t.key);
+        const tTracesDone = tTraces.filter(q => state.traceSolved[q.id]).length;
+        const tCodes = CODING_TASKS.filter(c => c.topic === t.key);
+        const tCodesDone = tCodes.filter(c => state.tasksStatus[c.id] === 'confident').length;
+        const total = tTraces.length + tCodes.length;
+        const done = tTracesDone + tCodesDone;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+
+        const barColors = {
+          sky: 'bg-sky-400',
+          emerald: 'bg-emerald-400',
+          violet: 'bg-violet-400',
+          amber: 'bg-amber-400'
+        };
+        const borderColors = {
+          sky: 'border-sky-500/30',
+          emerald: 'border-emerald-500/30',
+          violet: 'border-violet-500/30',
+          amber: 'border-amber-500/30'
+        };
+
+        return `
+          <div class="bg-slate-800/70 border ${borderColors[t.color]} rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xl">${t.icon}</span>
+                <span class="text-xs font-mono font-bold text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700">${pct}%</span>
+              </div>
+              <h4 class="font-bold text-white text-base">${t.name}</h4>
+              <p class="text-xs text-slate-400 mt-0.5">${t.sub}</p>
+            </div>
+            <div class="mt-4 space-y-2">
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+                <div class="${barColors[t.color]} h-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex justify-between text-xs text-slate-400">
+                <span>Трассировка: <strong class="text-slate-200">${tTracesDone}/${tTraces.length}</strong></span>
+                <span>Задачи: <strong class="text-slate-200">${tCodesDone}/${tCodes.length}</strong></span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. TAB 2: PART A TRACING
+    // =========================================================================
+    function renderTraceFilters() {
+      const filters = [
+        { id: 'ALL', label: 'Все (24)' },
+        { id: 'Q1', label: 'Q1 · String Slices' },
+        { id: 'Q2', label: 'Q2 · String Methods' },
+        { id: 'Q3', label: 'Q3 · Lists Mutation' },
+        { id: 'Q4', label: 'Q4 · Comprehensions' },
+        { id: 'Q5', label: 'Q5 · Tuples & Sets' },
+        { id: 'Q6', label: 'Q6 · Dictionaries' }
+      ];
+      document.getElementById('trace-filters').innerHTML = filters.map(f => {
+        const active = !state.miniTraceMode && state.traceFilter === f.id;
+        return `
+          <button onclick="setTraceFilter('${f.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+            active
+              ? 'bg-sky-500 text-slate-950 border-sky-400'
+              : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700'
+          }">${f.label}</button>
+        `;
+      }).join('');
+    }
+
+    function setTraceFilter(filterId) {
+      if (state.miniTraceMode) exitMiniTraceTest();
+      state.traceFilter = filterId;
+      renderTraceFilters();
+      renderTraceQuestions();
+    }
+
+    function startMiniTraceTest() {
+      const slots = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'];
+      state.miniTraceIds = slots.map(slot => {
+        const pool = TRACE_QUESTIONS.filter(q => q.slot === slot);
+        return pool[Math.floor(Math.random() * pool.length)].id;
+      });
+      state.miniTraceMode = true;
+      state.miniTraceSeconds = 15 * 60;
+      document.getElementById('mini-trace-banner').classList.remove('hidden');
+      clearInterval(state.miniTraceInterval);
+      updateMiniTimerUI();
+      state.miniTraceInterval = setInterval(() => {
+        if (state.miniTraceSeconds > 0) {
+          state.miniTraceSeconds--;
+          updateMiniTimerUI();
+        } else {
+          clearInterval(state.miniTraceInterval);
+          showToast('Время мини-теста Part A вышло!', 'info');
+        }
+      }, 1000);
+      renderTraceFilters();
+      renderTraceQuestions();
+      showToast('Сгенерирован мини-тест из 6 вопросов (Q1–Q6)', 'info');
+    }
+
+    function updateMiniTimerUI() {
+      const m = String(Math.floor(state.miniTraceSeconds / 60)).padStart(2, '0');
+      const s = String(state.miniTraceSeconds % 60).padStart(2, '0');
+      document.getElementById('mini-trace-timer').textContent = `${m}:${s}`;
+    }
+
+    function exitMiniTraceTest() {
+      state.miniTraceMode = false;
+      clearInterval(state.miniTraceInterval);
+      document.getElementById('mini-trace-banner').classList.add('hidden');
+      renderTraceFilters();
+      renderTraceQuestions();
+    }
+
+    function renderTraceQuestions() {
+      let list = TRACE_QUESTIONS;
+      if (state.miniTraceMode) {
+        list = state.miniTraceIds.map(id => TRACE_QUESTIONS.find(q => q.id === id));
+      } else if (state.traceFilter !== 'ALL') {
+        list = TRACE_QUESTIONS.filter(q => q.slot === state.traceFilter);
+      }
+
+      const container = document.getElementById('trace-questions-container');
+      container.innerHTML = list.map((q, idx) => {
+        const isSolved = !!state.traceSolved[q.id];
+        return `
+          <div class="bg-slate-800/75 border ${isSolved ? 'border-emerald-500/50' : 'border-slate-700/80'} rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-md" id="trace-card-${q.id}">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-sky-300">${q.slotLabel}</span>
+                ${isSolved
+                  ? `<span class="text-xs font-semibold text-emerald-400 flex items-center gap-1">✓ Решено</span>`
+                  : `<span class="text-xs text-slate-500">#${idx + 1}</span>`
+                }
+              </div>
+
+              <pre class="bg-[#0b1120] border border-slate-700/70 rounded-xl p-4 overflow-x-auto text-sm font-mono leading-relaxed"><code>${highlightPython(q.code)}</code></pre>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-xs font-medium text-slate-300">Ваш вывод (Output):</label>
+                  <span class="text-[11px] text-slate-500">Кавычки и скобки — только где выводит print()</span>
+                </div>
+                <textarea id="trace-input-${q.id}" rows="${Math.max(2, q.expected.split('\n').length)}"
+                  placeholder="Введите точный вывод..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono text-white placeholder-slate-600 focus:outline-none focus:border-sky-500 resize-y"></textarea>
+              </div>
+
+              <div id="trace-feedback-${q.id}" class="hidden text-xs rounded-xl p-3"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button onclick="verifyTrace('${q.id}')" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition-colors">
+                Проверить
+              </button>
+              <button onclick="revealTrace('${q.id}')" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium text-xs transition-colors">
+                Показать ответ и разбор
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function verifyTrace(id) {
+      const q = TRACE_QUESTIONS.find(x => x.id === id);
+      const inputEl = document.getElementById(`trace-input-${id}`);
+      const fbEl = document.getElementById(`trace-feedback-${id}`);
+      const res = checkTraceAnswer(inputEl.value, q.expected);
+
+      fbEl.classList.remove('hidden');
+      if (res.ok) {
+        state.traceSolved[id] = true;
+        saveState();
+        document.getElementById(`trace-card-${id}`).classList.replace('border-slate-700/80', 'border-emerald-500/50');
+        fbEl.className = 'text-xs rounded-xl p-3.5 bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 space-y-1.5';
+        fbEl.innerHTML = `
+          <div class="font-bold text-emerald-400">✓ Верно!${res.quoteWarning ? ' (Подсказка: Python печатает списки/словари с одинарными кавычками)' : ''}</div>
+          <div class="text-slate-300 leading-relaxed">${escapeHtml(q.explanation)}</div>
+        `;
+        showToast('Отлично! Вывод верный', 'success');
+      } else {
+        fbEl.className = 'text-xs rounded-xl p-3.5 bg-rose-950/50 border border-rose-500/40 text-rose-200 space-y-1';
+        fbEl.innerHTML = `<div class="font-bold text-rose-400">✗ Не совсем точно.</div><div>Проверьте пробелы, переносы строк, скобки или нажмите «Показать ответ и разбор».</div>`;
+      }
+    }
+
+    function revealTrace(id) {
+      const q = TRACE_QUESTIONS.find(x => x.id === id);
+      const fbEl = document.getElementById(`trace-feedback-${id}`);
+      fbEl.classList.remove('hidden');
+      fbEl.className = 'text-xs rounded-xl p-3.5 bg-slate-900 border border-sky-500/40 text-slate-200 space-y-2';
+      fbEl.innerHTML = `
+        <div class="font-semibold text-sky-400">Ожидаемый вывод:</div>
+        <pre class="bg-slate-950 p-2.5 rounded-lg font-mono text-emerald-300 border border-slate-800 overflow-x-auto">${escapeHtml(q.expected)}</pre>
+        <div class="text-slate-300 leading-relaxed"><strong class="text-white">Разбор:</strong> ${escapeHtml(q.explanation)}</div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. TAB 3: PART B + BONUS CODING PRACTICE
+    // =========================================================================
+    function renderCodingFilters() {
+      const filters = [
+        { id: 'ALL', label: 'Все задачи (12)' },
+        { id: 'task1', label: 'Task 1 · Text (3)' },
+        { id: 'task2', label: 'Task 2 · Collections (3)' },
+        { id: 'task3', label: 'Task 3 · Dictionaries (4)' },
+        { id: 'bonus', label: 'Bonus · Tuples & Sets (2)' }
+      ];
+      document.getElementById('coding-filters').innerHTML = filters.map(f => {
+        const active = state.codingFilter === f.id;
+        return `
+          <button onclick="setCodingFilter('${f.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+            active
+              ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+              : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700'
+          }">${f.label}</button>
+        `;
+      }).join('');
+    }
+
+    function setCodingFilter(fId) {
+      state.codingFilter = fId;
+      renderCodingFilters();
+      renderCodingTasks();
+    }
+
+    function renderCodingTasks() {
+      const list = state.codingFilter === 'ALL'
+        ? CODING_TASKS
+        : CODING_TASKS.filter(t => t.category === state.codingFilter);
+
+      const container = document.getElementById('coding-tasks-container');
+      container.innerHTML = list.map((t, i) => {
+        const status = state.tasksStatus[t.id] || '';
+        const savedCode = state.tasksCode[t.id] || '';
+        const statusBadge = status === 'confident'
+          ? `<span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ Решил уверенно</span>`
+          : status === 'review'
+            ? `<span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">↻ Нужно повторить</span>`
+            : '';
+
+        return `
+          <article class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-lg">
+            <!-- Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-sky-300">${t.badge}</span>
+                <h3 class="text-lg font-bold text-white">${t.title}</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                ${statusBadge}
+                <button onclick="toggleTranslation('${t.id}')" class="px-3 py-1 rounded-lg bg-slate-700/80 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-600 transition-colors">
+                  🌐 Перевод на русский
+                </button>
+              </div>
+            </div>
+
+            <!-- English Statement -->
+            <div class="bg-slate-900/70 border border-slate-700/60 rounded-xl p-4 text-sm text-slate-200 leading-relaxed">
+              <div class="text-[11px] font-mono uppercase tracking-wider text-sky-400 mb-1">Task Statement (EN)</div>
+              ${escapeHtml(t.en)}
+              <div id="trans-${t.id}" class="hidden mt-3 pt-3 border-t border-slate-700/70 text-slate-300">
+                <div class="text-[11px] font-mono uppercase tracking-wider text-amber-400 mb-1">Перевод (RU)</div>
+                ${escapeHtml(t.ru)}
+              </div>
+            </div>
+
+            <!-- Sample Input / Output -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="bg-[#0b1120] border border-slate-700/70 rounded-xl p-3.5">
+                <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Sample Input</div>
+                <pre class="text-xs font-mono text-slate-200 whitespace-pre-wrap">${escapeHtml(t.sampleIn)}</pre>
+              </div>
+              <div class="bg-[#0b1120] border border-slate-700/70 rounded-xl p-3.5">
+                <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Sample Output</div>
+                <pre class="text-xs font-mono text-emerald-300 whitespace-pre-wrap">${escapeHtml(t.sampleOut)}</pre>
+              </div>
+            </div>
+
+            <!-- Step-by-step Hints -->
+            <div class="space-y-2">
+              <div class="flex items-center gap-2">
+                <button onclick="unlockNextHint('${t.id}')" id="hint-btn-${t.id}" data-step="0" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold border border-amber-500/30 transition-colors">
+                  💡 Подсказка (Solution Pattern: 0/3)
+                </button>
+              </div>
+              <div id="hints-box-${t.id}" class="hidden space-y-1.5"></div>
+            </div>
+
+            <!-- Paper-like Code Editor -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-300">Редактор кода (режим «на бумаге»)</span>
+                <span class="text-slate-500 font-mono">Tab = 4 пробела · без автодополнения</span>
+              </div>
+              <textarea id="code-editor-${t.id}" rows="8" spellcheck="false"
+                onkeydown="handleEditorKeydown(event)"
+                oninput="saveTaskCode('${t.id}', this.value)"
+                placeholder="# Напишите решение на Python здесь..."
+                class="paper-editor w-full p-4 rounded-xl border border-slate-700 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500 resize-y">${escapeHtml(savedCode)}</textarea>
+            </div>
+
+            <!-- Actions & Solution Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button onclick="toggleSolution('${t.id}')" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition-colors border border-slate-600">
+                👁️ Эталонное решение и чеклист
+              </button>
+              <div class="flex items-center gap-2">
+                <button onclick="setTaskStatus('${t.id}', 'confident')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+                  status === 'confident' ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25'
+                }">✓ Решил уверенно</button>
+                <button onclick="setTaskStatus('${t.id}', 'review')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+                  status === 'review' ? 'bg-amber-500 text-slate-950' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25'
+                }">↻ Нужно повторить</button>
+              </div>
+            </div>
+
+            <!-- Solution Panel -->
+            <div id="sol-${t.id}" class="hidden bg-slate-900/90 border border-emerald-500/30 rounded-xl p-4 space-y-3">
+              <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Эталонное решение (Python)</div>
+              <pre class="bg-[#0b1120] border border-slate-800 rounded-xl p-4 overflow-x-auto text-xs sm:text-sm font-mono leading-relaxed"><code>${highlightPython(t.solution)}</code></pre>
+              <div>
+                <div class="text-xs font-bold text-slate-300 mb-1.5">Чеклист самопроверки:</div>
+                <ul class="space-y-1 text-xs text-slate-400">
+                  ${t.checklist.map(c => `<li class="flex items-start gap-2"><span class="text-emerald-400">•</span><span>${escapeHtml(c)}</span></li>`).join('')}
+                </ul>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleTranslation(id) {
+      document.getElementById(`trans-${id}`).classList.toggle('hidden');
+    }
+
+    function unlockNextHint(id) {
+      const t = CODING_TASKS.find(x => x.id === id);
+      const btn = document.getElementById(`hint-btn-${id}`);
+      const box = document.getElementById(`hints-box-${id}`);
+      let step = parseInt(btn.dataset.step || '0', 10);
+      if (step < t.hints.length) {
+        step++;
+        btn.dataset.step = step;
+        btn.textContent = `💡 Подсказка (Solution Pattern: ${step}/${t.hints.length})`;
+        box.classList.remove('hidden');
+        box.innerHTML = t.hints.slice(0, step).map(h => `
+          <div class="text-xs bg-amber-950/30 border border-amber-500/30 text-amber-200 px-3.5 py-2 rounded-xl">${escapeHtml(h)}</div>
+        `).join('');
+      }
+    }
+
+    function saveTaskCode(id, val) {
+      state.tasksCode[id] = val;
+      localStorage.setItem('cw2_tasks_code', JSON.stringify(state.tasksCode));
+    }
+
+    function toggleSolution(id) {
+      document.getElementById(`sol-${id}`).classList.toggle('hidden');
+    }
+
+    function setTaskStatus(id, status) {
+      state.tasksStatus[id] = status;
+      saveState();
+      renderCodingTasks();
+      showToast(status === 'confident' ? 'Отмечено: Решил уверенно' : 'Отмечено: Нужно повторить', status === 'confident' ? 'success' : 'info');
+    }
+
+    // =========================================================================
+    // 11. TAB 4: 90-MIN MOCK EXAM SIMULATOR
+    // =========================================================================
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateMockVariant() {
+      const slots = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'];
+      const partA = slots.map(s => pickRandom(TRACE_QUESTIONS.filter(q => q.slot === s)));
+      const task1 = pickRandom(CODING_TASKS.filter(t => t.category === 'task1'));
+      const task2 = pickRandom(CODING_TASKS.filter(t => t.category === 'task2'));
+      const task3 = pickRandom(CODING_TASKS.filter(t => t.category === 'task3'));
+      const bonus = pickRandom(CODING_TASKS.filter(t => t.category === 'bonus'));
+
+      state.mockVariant = { partA, partB: [task1, task2, task3, bonus] };
+      state.mockGraded = false;
+      state.mockSelfChecks = {};
+      document.getElementById('mock-results-panel').classList.add('hidden');
+      renderMockExam();
+      showToast('Сгенерирован новый вариант контрольной', 'info');
+    }
+
+    function toggleMockTimer() {
+      const btn = document.getElementById('btn-mock-start');
+      if (state.mockRunning) {
+        state.mockRunning = false;
+        clearInterval(state.mockInterval);
+        btn.textContent = '▶ Продолжить';
+      } else {
+        state.mockRunning = true;
+        btn.textContent = '⏸ Пауза';
+        state.mockInterval = setInterval(() => {
+          if (state.mockSecondsLeft > 0) {
+            state.mockSecondsLeft--;
+            updateMockTimerUI();
+          } else {
+            clearInterval(state.mockInterval);
+            state.mockRunning = false;
+            btn.textContent = 'Время вышло';
+            showToast('90 минут истекли! Нажмите «Завершить и проверить».', 'info');
+          }
+        }, 1000);
+      }
+    }
+
+    function resetMockTimer() {
+      state.mockRunning = false;
+      clearInterval(state.mockInterval);
+      state.mockSecondsLeft = 90 * 60;
+      document.getElementById('btn-mock-start').textContent = '▶ Старт';
+      updateMockTimerUI();
+    }
+
+    function updateMockTimerUI() {
+      const m = String(Math.floor(state.mockSecondsLeft / 60)).padStart(2, '0');
+      const s = String(state.mockSecondsLeft % 60).padStart(2, '0');
+      const el = document.getElementById('mock-timer-display');
+      el.textContent = `${m}:${s}`;
+      el.className = `text-2xl font-mono font-bold ${state.mockSecondsLeft < 600 ? 'text-rose-400' : 'text-sky-400'}`;
+      const elapsedPct = ((90 * 60 - state.mockSecondsLeft) / (90 * 60)) * 100;
+      document.getElementById('mock-time-bar').style.width = `${elapsedPct}%`;
+    }
+
+    function renderMockExam() {
+      if (!state.mockVariant) return;
+      const { partA, partB } = state.mockVariant;
+      const container = document.getElementById('mock-exam-container');
+
+      container.innerHTML = `
+        <!-- PART A -->
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+            <h3 class="text-lg font-bold text-sky-400">Part A — Trace the Output (6 questions · 15 min)</h3>
+            <span class="text-xs text-slate-400">30% итоговой оценки</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${partA.map((q, idx) => `
+              <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-4 space-y-3" id="mock-a-card-${idx}">
+                <div class="text-xs font-mono font-bold text-sky-300">${q.slotLabel}</div>
+                <pre class="bg-[#0b1120] border border-slate-700/70 rounded-xl p-3.5 overflow-x-auto text-xs sm:text-sm font-mono"><code>${highlightPython(q.code)}</code></pre>
+                <textarea id="mock-a-input-${idx}" rows="${Math.max(2, q.expected.split('\n').length)}"
+                  placeholder="Ваш вывод..."
+                  class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono text-white placeholder-slate-600 focus:outline-none focus:border-sky-500"></textarea>
+                <div id="mock-a-fb-${idx}" class="hidden text-xs rounded-xl p-3"></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- PART B + BONUS -->
+        <div class="space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+            <h3 class="text-lg font-bold text-emerald-400">Part B + Bonus — Write Code on Paper (4 tasks · 75 min)</h3>
+            <span class="text-xs text-slate-400">70% итоговой оценки</span>
+          </div>
+          ${partB.map((t, idx) => `
+            <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300">${t.badge}</span>
+                <span class="text-sm font-bold text-white">${t.title}</span>
+              </div>
+              <p class="text-sm text-slate-200 leading-relaxed bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/50">${escapeHtml(t.en)}</p>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
+                <div class="bg-[#0b1120] p-3 rounded-xl border border-slate-700/60"><span class="text-slate-500 block mb-1">Input:</span>${escapeHtml(t.sampleIn)}</div>
+                <div class="bg-[#0b1120] p-3 rounded-xl border border-slate-700/60 text-emerald-300"><span class="text-slate-500 block mb-1">Output:</span>${escapeHtml(t.sampleOut)}</div>
+              </div>
+              <textarea id="mock-b-input-${idx}" rows="7" spellcheck="false" onkeydown="handleEditorKeydown(event)"
+                placeholder="# Напишите решение на Python..."
+                class="paper-editor w-full p-4 rounded-xl border border-slate-700 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500"></textarea>
+              <div id="mock-b-review-${idx}" class="hidden bg-slate-900/90 border border-sky-500/40 rounded-xl p-4 space-y-3">
+                <div class="text-xs font-bold text-sky-400 uppercase">Эталонное решение для сравнения:</div>
+                <pre class="bg-[#0b1120] p-3.5 rounded-xl overflow-x-auto text-xs font-mono border border-slate-800"><code>${highlightPython(t.solution)}</code></pre>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <span class="text-xs text-slate-300 font-semibold">Самооценка задачи:</span>
+                  <button onclick="setMockSelfScore(${idx}, 1)" id="mock-self-${idx}-1" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-600 text-emerald-300 hover:bg-emerald-500/20">Полностью верно (100%)</button>
+                  <button onclick="setMockSelfScore(${idx}, 0.5)" id="mock-self-${idx}-05" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-600 text-amber-300 hover:bg-amber-500/20">Частично (50%)</button>
+                  <button onclick="setMockSelfScore(${idx}, 0)" id="mock-self-${idx}-0" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-600 text-rose-300 hover:bg-rose-500/20">Не решил (0%)</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function gradeMockExam() {
+      if (!state.mockVariant) return;
+      if (state.mockRunning) toggleMockTimer();
+      state.mockGraded = true;
+
+      let partACorrect = 0;
+      state.mockVariant.partA.forEach((q, idx) => {
+        const val = document.getElementById(`mock-a-input-${idx}`).value;
+        const fb = document.getElementById(`mock-a-fb-${idx}`);
+        const res = checkTraceAnswer(val, q.expected);
+        fb.classList.remove('hidden');
+        if (res.ok) {
+          partACorrect++;
+          fb.className = 'text-xs rounded-xl p-3 bg-emerald-950/60 border border-emerald-500/40 text-emerald-200';
+          fb.innerHTML = `<strong class="text-emerald-400">✓ Верно!</strong> ${escapeHtml(q.explanation)}`;
+        } else {
+          fb.className = 'text-xs rounded-xl p-3 bg-rose-950/50 border border-rose-500/40 text-rose-200 space-y-1';
+          fb.innerHTML = `<div><strong class="text-rose-400">✗ Ошибка.</strong> Ожидалось: <code class="text-emerald-300">${escapeHtml(q.expected.replace(/\n/g, ' ↵ '))}</code></div><div>${escapeHtml(q.explanation)}</div>`;
+        }
+      });
+
+      state.mockVariant.partB.forEach((_, idx) => {
+        document.getElementById(`mock-b-review-${idx}`).classList.remove('hidden');
+      });
+
+      state.mockPartAScore = partACorrect;
+      updateMockSummaryPanel();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`Part A проверен: ${partACorrect}/6. Оцените свои решения Part B ниже.`, 'info');
+    }
+
+    function setMockSelfScore(idx, val) {
+      state.mockSelfChecks[idx] = val;
+      ['1', '05', '0'].forEach(k => {
+        const b = document.getElementById(`mock-self-${idx}-${k}`);
+        if (b) b.classList.remove('ring-2', 'ring-white');
+      });
+      const key = val === 1 ? '1' : val === 0.5 ? '05' : '0';
+      const activeBtn = document.getElementById(`mock-self-${idx}-${key}`);
+      if (activeBtn) activeBtn.classList.add('ring-2', 'ring-white');
+      updateMockSummaryPanel();
+    }
+
+    function updateMockSummaryPanel() {
+      const panel = document.getElementById('mock-results-panel');
+      panel.classList.remove('hidden');
+      const aScore = (state.mockPartAScore || 0) * 5; // 6 * 5 = 30 pts
+      // Part B weights: Task1=15, Task2=20, Task3=25, Bonus=10 => 70 pts
+      const weights = [15, 20, 25, 10];
+      let bScore = 0;
+      weights.forEach((w, i) => {
+        if (state.mockSelfChecks[i] !== undefined) bScore += w * state.mockSelfChecks[i];
+      });
+      const total = Math.round(aScore + bScore);
+
+      panel.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-bold text-white">Результаты пробной контрольной</h3>
+            <p class="text-xs text-slate-400">Part A оценён автоматически (30%). Для Part B + Bonus (70%) выберите самооценку под каждой задачей.</p>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="text-center">
+              <div class="text-xs text-slate-400">Part A</div>
+              <div class="text-xl font-mono font-bold text-sky-400">${state.mockPartAScore}/6</div>
+            </div>
+            <div class="text-center bg-slate-900 border border-slate-700 px-4 py-2 rounded-xl">
+              <div class="text-xs text-slate-400">Итоговый балл</div>
+              <div class="text-2xl font-mono font-extrabold ${total >= 70 ? 'text-emerald-400' : 'text-amber-400'}">${total}%</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. TAB 5: BUG CLINIC & GLOSSARY
+    // =========================================================================
+    function renderBugClinic() {
+      const viewedCount = Object.keys(state.bugsViewed).filter(k => state.bugsViewed[k]).length;
+      document.getElementById('bugs-viewed-badge').textContent = `${viewedCount} / ${BUG_CLINIC.length}`;
+
+      document.getElementById('bug-clinic-container').innerHTML = BUG_CLINIC.map((b, i) => {
+        const isOpen = !!state.bugsViewed[b.id];
+        return `
+          <div onclick="toggleBugCard('${b.id}')" class="cursor-pointer bg-slate-800/80 hover:bg-slate-800 border ${isOpen ? 'border-emerald-500/40' : 'border-rose-500/30'} rounded-2xl p-4 flex flex-col justify-between gap-3 transition-all">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-mono font-bold text-rose-400">BUG #${i + 1}</span>
+                <span class="text-[11px] text-slate-400">${isOpen ? '✓ Изучено' : 'Нажми для разбора'}</span>
+              </div>
+              <h4 class="font-bold text-white text-sm">${b.title}</h4>
+              <pre class="bg-[#0b1120] border border-rose-500/20 rounded-xl p-3 text-xs font-mono overflow-x-auto"><code>${highlightPython(b.buggy)}</code></pre>
+            </div>
+            <div class="${isOpen ? '' : 'hidden'} pt-2 border-t border-slate-700/70 space-y-2">
+              <div class="text-xs text-slate-300 leading-relaxed">${escapeHtml(b.why)}</div>
+              <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-2 text-xs font-mono text-emerald-300">
+                ✓ ${escapeHtml(b.fix)}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleBugCard(id) {
+      state.bugsViewed[id] = !state.bugsViewed[id];
+      saveState();
+      renderBugClinic();
+    }
+
+    function renderGlossary() {
+      const q = (document.getElementById('glossary-search')?.value || '').trim().toLowerCase();
+      const filtered = GLOSSARY.filter(item =>
+        item.en.toLowerCase().includes(q) || item.ru.toLowerCase().includes(q) || item.ctx.toLowerCase().includes(q)
+      );
+      document.getElementById('glossary-tbody').innerHTML = filtered.map(item => `
+        <tr class="hover:bg-slate-700/30 transition-colors">
+          <td class="py-2.5 px-3 font-mono font-semibold text-sky-300">${escapeHtml(item.en)}</td>
+          <td class="py-2.5 px-3 text-white">${escapeHtml(item.ru)}</td>
+          <td class="py-2.5 px-3 text-xs text-slate-400 font-mono">${escapeHtml(item.ctx)}</td>
+        </tr>
+      `).join('') || `<tr><td colspan="3" class="py-6 text-center text-slate-500">Ничего не найдено</td></tr>`;
+    }
+
+    // =========================================================================
+    // 13. INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      renderTraceFilters();
+      renderTraceQuestions();
+      renderCodingFilters();
+      renderCodingTasks();
+      renderBugClinic();
+      renderGlossary();
+      updateGlobalProgress();
+      switchSubTab('structures');
+      switchTab('overview');
+    });
+  </script>
+</body>
+</html>
